@@ -89,6 +89,11 @@ public class WifiInfo {
 		return DEFAULT_MAC_ADDRESS;
 	}
 
+	// The TV gives an app no supplicant. A wireless interface with an address has a completed connection.
+	public SupplicantState getSupplicantState() {
+		return mConnected ? SupplicantState.COMPLETED : SupplicantState.DISCONNECTED;
+	}
+
 	public int getRssi() {
 		return mRssi;
 	}
