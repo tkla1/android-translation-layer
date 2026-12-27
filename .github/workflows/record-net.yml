@@ -1,0 +1,50 @@
+name: Record the net module
+
+# Runs tests/junit/record.sh in the Android 12 emulator of this repository. For this branch of the fork only.
+
+on:
+  push:
+    branches: [ci/record-net]
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    if: github.repository == 'tkla1/android-translation-layer'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sleep 2
+          ls -l /dev/kvm
+      - uses: cachix/install-nix-action@v32
+      - name: Create the emulator
+        run: |
+          nix build .#emulator --out-link "$RUNNER_TEMP/emu"
+          "$RUNNER_TEMP/emu/bin/atltv-emu" create
+      - name: Record
+        run: tests/junit/record.sh net
+      - name: Log of the emulator
+        if: failure()
+        run: tail -n 60 "${XDG_RUNTIME_DIR:-/tmp}"/atltv-emu-31.log
+      - name: Result
+        if: always()
+        run: |
+          git diff --stat
+          git diff
+          grep -A14 -i supplicant tests/junit/net/expected.txt || true
+          tail -n 8 tests/junit/net/expected.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: expected-net
+          path: tests/junit/net/expected.txt
