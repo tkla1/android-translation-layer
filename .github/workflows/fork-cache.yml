@@ -1,0 +1,59 @@
+name: Fill the cache of the fork
+
+# Builds the runtimes and uploads them to the Cachix cache of this fork. Later builds
+# then download the ART engine instead of compiling it. The secret CACHIX_AUTH_TOKEN
+# must have a token with write access to this one cache.
+
+on:
+  push:
+    branches: [tizen, ci/own-cachix]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-cache
+  cancel-in-progress: false
+
+env:
+  CACHE: tkla1-tizen
+
+jobs:
+  fill:
+    if: github.repository == 'tkla1/android-translation-layer'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        # The TV package, and the desktop runtime that the tests use.
+        package: [default, desktop]
+    steps:
+      - name: Check the token
+        env:
+          HAS_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN != '' }}
+        run: |
+          if [ "$HAS_TOKEN" != true ]; then
+            echo "::error::Save the secret CACHIX_AUTH_TOKEN first: Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm
+      - uses: cachix/install-nix-action@v32
+        with:
+          extra_nix_config: |
+            keep-going = true
+            log-lines = 200
+      - uses: cachix/cachix-action@v18
+        with:
+          name: ${{ env.CACHE }}
+          extraPullNames: tizenforge
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          pushFilter: '(-source$|\.apk$|-android-cts-12$|android-sdk|androidsdk|androidenv|build-tools)'
+      - name: Build
+        run: nix build --no-link ".#${{ matrix.package }}"
