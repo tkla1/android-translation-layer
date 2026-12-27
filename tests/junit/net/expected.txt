@@ -696,8 +696,8 @@ INSTRUMENTATION_STATUS: test=testTrustManagerWithoutHostCheckIsRefused
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 Test results for InstrumentationTestRunner=.........................................
-......
-Time: 1.445
+........
+Time: 6.47
 
 OK (49 tests)
 
