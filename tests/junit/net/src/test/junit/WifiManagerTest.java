@@ -1,6 +1,9 @@
 package test.junit;
 
+import android.net.wifi.SupplicantState;
+import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
+import android.os.Parcel;
 import android.telephony.SubscriptionManager;
 import android.content.Context;
 import android.test.InstrumentationTestCase;
@@ -49,5 +52,22 @@ public class WifiManagerTest extends InstrumentationTestCase {
 		multicast.release();
 		assertFalse(multicast.isHeld());
 		multicast.release();
+	}
+
+	public void testSupplicantStateFollowsTheConnection() {
+		WifiInfo info = wifi().getConnectionInfo();
+		assertEquals(info.getIpAddress() != 0 ? SupplicantState.COMPLETED : SupplicantState.DISCONNECTED, info.getSupplicantState());
+	}
+
+	public void testSupplicantStateSurvivesAParcel() {
+		for (SupplicantState state : SupplicantState.values()) {
+			Parcel parcel = Parcel.obtain();
+			parcel.writeParcelable(state, 0);
+			parcel.setDataPosition(0);
+			assertSame(state, parcel.readParcelable(SupplicantState.class.getClassLoader()));
+			parcel.recycle();
+		}
+		assertTrue(SupplicantState.isValidState(SupplicantState.COMPLETED));
+		assertFalse(SupplicantState.isValidState(SupplicantState.INVALID));
 	}
 }
